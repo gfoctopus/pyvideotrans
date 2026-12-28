@@ -7,7 +7,7 @@ from pathlib import Path
 from videotrans.configure._paths import DUBBING_CACHE
 from videotrans.configure.config import tr, app_cfg, settings, params, logger
 from videotrans.configure.excepts import DubbingSrtError, StopTask
-from videotrans.tts import run as run_tts, SUPPORT_CLONE, AUDIOCPP_TTS, INDEX_TTS, TTS_MODEL_PARAMS, TTS_STYLE_PARAMS
+from videotrans.tts import run as run_tts, SUPPORT_CLONE, AUDIOCPP_TTS, INDEX_TTS, VIENEU_TTS, TTS_MODEL_PARAMS, TTS_STYLE_PARAMS
 from videotrans.tts._index_emotion import emotion_cache_suffix, version_cache_suffix
 from videotrans.util.help_misc import get_md5, vail_file
 from videotrans.util.help_srt import get_subtitle_from_srt, delete_punc
@@ -109,14 +109,26 @@ class DubbingMixin:
                 "tts_type": self.cfg.tts_type,
                 "filename": f"{self.cfg.cache_folder}/{i}-{_key}.wav"
             }
-            _dubbing_cache=f'{DUBBING_CACHE}/{_key}.wav'
-            if vail_file(_dubbing_cache):
-                # 直接使用缓存
-                shutil.copy2(_dubbing_cache,tmp_dict['filename'])
             if is_clone:
                 tmp_dict['ref_wav'] = f"{self.cfg.cache_folder}/clone-{i}.wav"
                 tmp_dict['ref_language'] = _lang
             queue_tts.append(tmp_dict)
+
+        if self.cfg.tts_type == VIENEU_TTS:
+            from videotrans.tts._vieneu_chunks import local_alignment_models, prepare_queue
+
+            continuous = params.get("vieneu_continuous", True)
+            model = next(local_alignment_models(), None) if continuous else None
+            queue_tts = prepare_queue(
+                queue_tts,
+                refine=params.get("vieneu_ai_refine", False),
+                continuous=continuous,
+                alignment_model=str(model) if model else None,
+            )
+        for item in queue_tts:
+            cached = Path(DUBBING_CACHE) / Path(item["filename"]).name.split("-")[-1]
+            if vail_file(str(cached)):
+                shutil.copy2(cached, item["filename"])
 
         self.queue_tts = queue_tts
 

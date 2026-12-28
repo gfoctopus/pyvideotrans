@@ -9,7 +9,7 @@ import os
 from videotrans.configure.config import tr, ROOT_DIR, settings, logger, CPU_NUMS
 from videotrans.configure.constants import PUNC_RESTORE_HF
 from videotrans.configure.excepts import SpeechToTextError
-from videotrans.recognition import run as run_recogn,  FASTER_WHISPER
+from videotrans.recognition import run as run_recogn
 from videotrans.util.gpus import whisper_device
 from videotrans.util.help_ffmpeg import conver_to_16k, runffmpeg, cut_from_audio
 from videotrans.util.help_misc import vail_file, is_connect_hf
@@ -167,13 +167,10 @@ class RecognMixin:
         try:
 
             detect_language = self.cfg.target_language_code.split('-')[0]
-            recogn_type = FASTER_WHISPER
-            model_name = settings.get('model_for_recogn2','large-v3-turbo')
-            logger.debug(f'二次识别：faster-whisper + {detect_language=} + {model_name=}')
             raw_subtitles = run_recogn(
-                recogn_type=recogn_type,
+                recogn_type=self.cfg.recogn_type,
                 uuid=self.uuid,
-                model_name=model_name,
+                model_name=self.cfg.model_name,
                 audio_file=shibie_audio,
                 detect_language=detect_language,
                 cache_folder=self.cfg.cache_folder,

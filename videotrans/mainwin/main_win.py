@@ -58,7 +58,7 @@ class MainWindow(BindSignalsMixin, LifecycleMixin, QMainWindow, Ui_MainWindow):
         self.callback('import tts ...')
         from videotrans import tts
         self.callback('import translate ...')
-        from videotrans.translator import TRANSLASTE_NAME_LIST,get_code,get_model_list,LANGNAME_DICT
+        from videotrans.translator import TRANSLASTE_NAME_LIST,get_code,get_model_list,LANGNAME_DICT,DEEPSEEK_INDEX
         self.callback('Get cache  ...')
         self.languagename=list(LANGNAME_DICT.values())
         self.translate_type.addItems(TRANSLASTE_NAME_LIST)
@@ -77,9 +77,9 @@ class MainWindow(BindSignalsMixin, LifecycleMixin, QMainWindow, Ui_MainWindow):
                 tr('softsubtitle2')
             ])
 
-        _translate_type = int(params.get('translate_type', 0))
+        _translate_type = DEEPSEEK_INDEX
         _tts_type = int(params.get('tts_type', 0))
-        _recogn_type = int(params.get('recogn_type', 0))
+        _recogn_type = recognition.DEEPSEEK_API
         _target_language = params.get('target_language')
         _source_language = params.get('source_language')
         _subtitle_type = int(params.get('subtitle_type', 0))
@@ -90,6 +90,9 @@ class MainWindow(BindSignalsMixin, LifecycleMixin, QMainWindow, Ui_MainWindow):
         self.translate_type.setCurrentIndex(_translate_type)
         self.tts_type.setCurrentIndex(_tts_type)
         self.recogn_type.setCurrentIndex(_recogn_type)
+        self.recogn_type.setDisabled(True)
+        self.translate_type.setDisabled(True)
+        self.translate_model_name.setDisabled(True)
         self.voice_role.clear()
         self.model_name.clear()
         curr = recognition.get_model_by_type(_recogn_type)

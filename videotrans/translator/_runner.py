@@ -2,11 +2,11 @@ from pathlib import Path
 from typing import Union, List, Type
 
 from videotrans.configure.config import logger, settings, params,ROOT_DIR
-from videotrans.configure.constants import LLAMA_MODEL_MAP
+from videotrans.configure.constants import DEEPSEEK_TRANSLATION_MODEL, LLAMA_MODEL_MAP
 from videotrans.translator._base import BaseTrans
 from videotrans import get_class
 from videotrans.translator._constants import (
-    GOOGLE_INDEX, MICROSOFT_INDEX, ID_NAME_DICT, SHOW_MODEL_LIST, LLAMA_CPP_INDEX
+    GOOGLE_INDEX, MICROSOFT_INDEX, ID_NAME_DICT, SHOW_MODEL_LIST, LLAMA_CPP_INDEX, DEEPSEEK_INDEX
 )
 from videotrans.translator._lang_utils import get_source_target_code
 
@@ -97,6 +97,8 @@ def get_model_transobj(*, translate_type=0, uuid=None) -> Union[List, str, None]
 
 # 根据模型渠道判断是否需要显示模型下拉列表，若需要则返回 list
 def get_model_list(*,translate_type=0):
+    if translate_type == DEEPSEEK_INDEX:
+        return [DEEPSEEK_TRANSLATION_MODEL], DEEPSEEK_TRANSLATION_MODEL
     if translate_type not in SHOW_MODEL_LIST:return None,None
     model_list,current_model=None,None
 

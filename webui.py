@@ -105,9 +105,9 @@ LANGNAME_DICT: dict = translator.LANGNAME_DICT
 # 可选渠道索引
 # ---------------------------------------------------------------------------
 SELECTABLE_RECOGN = {0, 1, 2, 3, 4}
-DEFAULT_RECOGN = 0
+DEFAULT_RECOGN = recognition.DEEPSEEK_API
 SELECTABLE_TRANSLATE = {0, 1, 2}
-DEFAULT_TRANSLATE = 0
+DEFAULT_TRANSLATE = translator.DEEPSEEK_INDEX
 SELECTABLE_TTS = {0, 1, 3, 4, 5, 6, 7, 31}
 DEFAULT_TTS = 0
 
@@ -986,35 +986,23 @@ def build_ui():
                         )
 
                         recogn_choice = gr.Dropdown(
-                            choices=RECOGN_NAMES,
-                            value=RECOGN_NAMES[
-                                int(_user_params.get("recogn_type", DEFAULT_RECOGN))
-                                if str(_user_params.get("recogn_type", "")).isdigit()
-                                else DEFAULT_RECOGN
-                            ],
+                            choices=[RECOGN_NAMES[DEFAULT_RECOGN]],
+                            value=RECOGN_NAMES[DEFAULT_RECOGN],
                             label=tr("ASR Channel"),
-                            interactive=True,
+                            interactive=False,
                         )
                         model_choice = gr.Dropdown(
                             choices=FASTER_MODEL_NAMES,
-                            value=_user_params.get("model_name", DEFAULT_MODEL),
+                            value=None,
                             label=tr("Model"),
-                            interactive=True,
+                            visible=False,
+                            interactive=False,
                         )
-
                         translate_choice = gr.Dropdown(
-                            choices=TRANSLATE_NAMES,
-                            value=TRANSLATE_NAMES[
-                                int(
-                                    _user_params.get(
-                                        "translate_type", DEFAULT_TRANSLATE
-                                    )
-                                )
-                                if str(_user_params.get("translate_type", "")).isdigit()
-                                else DEFAULT_TRANSLATE
-                            ],
+                            choices=[TRANSLATE_NAMES[DEFAULT_TRANSLATE]],
+                            value=TRANSLATE_NAMES[DEFAULT_TRANSLATE],
                             label=tr("Translation Channel"),
-                            interactive=True,
+                            interactive=False,
                         )
                         source_lang = gr.Dropdown(
                             choices=LANG_CHOICES,

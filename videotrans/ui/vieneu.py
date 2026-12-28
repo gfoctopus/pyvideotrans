@@ -1,4 +1,4 @@
-from PySide6.QtWidgets import QComboBox, QDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton
+from PySide6.QtWidgets import QCheckBox, QComboBox, QDialog, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPushButton
 
 from videotrans.configure.config import params
 from videotrans.util.help_misc import open_url
@@ -19,8 +19,17 @@ class Ui_vieneu(QDialog):
         self.api_key.setEchoMode(QLineEdit.EchoMode.Password)
         layout.addRow("API Key", self.api_key)
 
+        self.continuous = QCheckBox("Read neighboring subtitles together")
+        self.continuous.setToolTip("Timed subtitles use an installed multilingual Faster Whisper model to find safe cuts.")
+        layout.addRow(self.continuous)
+        self.ai_refine = QCheckBox("AI text refinement (extra tokens)")
+        layout.addRow(self.ai_refine)
+
         self.voice = QComboBox()
         layout.addRow("Voice", self.voice)
+        self.preview_text = QLineEdit()
+        self.preview_text.setPlaceholderText("Use a line from your video to compare voices")
+        layout.addRow("Preview text", self.preview_text)
         self.voice_status = QLabel()
         layout.addRow(self.voice_status)
 
@@ -36,6 +45,8 @@ class Ui_vieneu(QDialog):
 
     def update_ui(self):
         self.api_key.setText(params.get("vieneu_key", ""))
+        self.continuous.setChecked(params.get("vieneu_continuous", True))
+        self.ai_refine.setChecked(params.get("vieneu_ai_refine", False))
         self.load_voices()
 
     def load_voices(self, *, refresh=False):

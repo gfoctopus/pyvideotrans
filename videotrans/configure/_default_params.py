@@ -492,6 +492,8 @@ _default["lokutor"] = {
 
 _default["vieneu"] = {
     "vieneu_key": "",
+    "vieneu_continuous": True,
+    "vieneu_ai_refine": False,
 }
 
 _default["infer"] = {

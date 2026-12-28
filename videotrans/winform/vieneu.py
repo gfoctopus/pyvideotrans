@@ -14,6 +14,8 @@ def openwin():
 
     def save_key():
         params["vieneu_key"] = window.api_key.text().strip()
+        params["vieneu_continuous"] = window.continuous.isChecked()
+        params["vieneu_ai_refine"] = window.ai_refine.isChecked()
         params.save()
 
     def save():
@@ -42,7 +44,7 @@ def openwin():
         worker = ListenVoice(
             parent=window,
             queue_tts=[{
-                "text": LISTEN_TEXT["vi"],
+                "text": window.preview_text.text().strip() or LISTEN_TEXT["vi"],
                 "role": voice_id,
                 "filename": str(Path(TEMP_DIR) / f"{uuid4()}-vieneu.wav"),
                 "tts_type": tts.VIENEU_TTS,

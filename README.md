@@ -187,6 +187,8 @@ uv add nvidia-cublas-cu12 nvidia-cudnn-cu12
 | | GPT-SoVITS / Index-TTS / ChatTTS | High-quality open-source TTS, requires local deployment |
 | | 302.AI / OpenAI / Azure / ElevenLabs | High-quality commercial API |
 
+**VieNeu voice quality.** Use the preview text field with a line from your video and compare voices at the same speed. **Read neighboring subtitles together** groups close cues for the same voice. Timed subtitles use an installed multilingual Faster Whisper model (such as `small`) to locate cuts and return to line-by-line reading when alignment is uncertain or a model is unavailable. Plain TXT can keep the synthesized audio of each group intact. Enable **AI text refinement** to compare pronunciation of numbers, abbreviations, and mixed-language passages with the default behavior. Refinement uses extra VieNeu tokens.
+
 ---
 
 ##  Documentation & Support

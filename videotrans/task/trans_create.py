@@ -6,7 +6,8 @@ from typing import List, Dict
 
 from videotrans.configure.config import tr, app_cfg, settings, logger
 from videotrans.configure import config
-from videotrans.translator import get_audio_code, LLM_CONCERT_DICT, AI_TRANS_CHANNELS, LLAMA_CPP_INDEX
+from videotrans.recognition import DEEPSEEK_API
+from videotrans.translator import get_audio_code, LLM_CONCERT_DICT, AI_TRANS_CHANNELS, LLAMA_CPP_INDEX, DEEPSEEK_INDEX
 from videotrans.task._base import BaseTask
 from videotrans.task.taskcfg import TaskCfgVTT
 from videotrans.configure import constants
@@ -66,6 +67,10 @@ class TransCreate(
 
     def __post_init__(self):
         super().__post_init__()
+        self.cfg.recogn_type = DEEPSEEK_API
+        self.cfg.model_name = None
+        self.cfg.translate_type = DEEPSEEK_INDEX
+        self.cfg.translate_model_name = constants.DEEPSEEK_TRANSLATION_MODEL
         if not self.cfg.cache_folder:
             self.cfg.cache_folder = f"{config.TEMP_DIR}/{self.uuid}"
         if self.cfg.clear_cache:
@@ -220,7 +225,7 @@ class TransCreate(
             _msg.append(f'Dont translation subtitle: {self.cfg.source_language=},{self.cfg.target_language=}')
         else:
             _msg.append(
-                f"{tr('Translate channel')}:{get_tanslate_type(self.cfg.translate_type)},{tr('Speech language')}:{self.cfg.source_language},{tr('Target lang')}:{self.cfg.target_language}")
+                f"{tr('Translate channel')}:{get_tanslate_type(self.cfg.translate_type)} ({self.cfg.translate_model_name}),{tr('Speech language')}:{self.cfg.source_language},{tr('Target lang')}:{self.cfg.target_language}")
             if self.cfg.translate_type in AI_TRANS_CHANNELS and self.cfg.translate_type != LLAMA_CPP_INDEX:
                 _msg.append(
                     f"{isTrue[settings['aisendsrt']]} {tr('Send SRT')}, {tr('aitrans_thread_title')}:{settings.get('aitrans_thread')}")

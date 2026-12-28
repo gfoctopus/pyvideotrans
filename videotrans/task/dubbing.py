@@ -259,6 +259,18 @@ class DubbingSrt(BaseTask):
         if not queue_tts or len(queue_tts) < 1:
             from videotrans.configure.excepts import DubbingSrtError
             raise DubbingSrtError(tr('No subtitles required'))
+        if self.cfg.tts_type == tts.VIENEU_TTS:
+            from videotrans.tts._vieneu_chunks import local_alignment_models, prepare_queue
+
+            continuous = params.get("vieneu_continuous", True)
+            model = next(local_alignment_models(), None) if continuous else None
+            queue_tts = prepare_queue(
+                queue_tts,
+                refine=params.get("vieneu_ai_refine", False),
+                continuous=continuous,
+                alignment_model=str(model) if model else None,
+                untimed=is_txt and not settings.get("save_segment_audio", False),
+            )
         self.queue_tts = queue_tts
 
         # 调用配音渠道操作
