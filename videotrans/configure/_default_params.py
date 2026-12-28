@@ -490,6 +490,10 @@ _default["lokutor"] = {
     "lokutor_key": "",
 }
 
+_default["vieneu"] = {
+    "vieneu_key": "",
+}
+
 _default["infer"] = {
     # infer.flow7.org
     "infer_key": "",

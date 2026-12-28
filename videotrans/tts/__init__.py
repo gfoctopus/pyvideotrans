@@ -25,6 +25,9 @@ def is_allow_lang(langcode: str = None, tts_type: int = None):
         if _obj and _lang2 not in _obj:
             is_support=False
 
+    elif tts_type == VIENEU_TTS and _lang2.lower() != 'vi':
+        is_support=False
+
     elif tts_type == DEEPGRAM_TTS and  _lang2 not in ['de','en','es','fr','ja','nl','it']:
         is_support=False
 

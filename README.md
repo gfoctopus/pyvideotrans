@@ -182,6 +182,7 @@ uv add nvidia-cublas-cu12 nvidia-cudnn-cu12
 | | Google / Microsoft | Traditional machine translation, fast speed |
 | | HY-MT2 / M2M100 | Fully local offline translation |
 | **TTS (Speech Synthesis)** | **Edge-TTS** | Microsoft free interface, natural effect |
+| | **VieNeu Cloud** | Vietnamese TTS with an [API key](https://www.vieneu.io/#/developer). Save the key in the VieNeu Cloud TTS settings, then select a voice from the live public v4 catalogue in the dubbing step. |
 | | **F5-TTS / OmniVoice / Qwen3-TTS** | Supports **Voice Cloning** |
 | | GPT-SoVITS / Index-TTS / ChatTTS | High-quality open-source TTS, requires local deployment |
 | | 302.AI / OpenAI / Azure / ElevenLabs | High-quality commercial API |

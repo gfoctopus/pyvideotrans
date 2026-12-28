@@ -420,6 +420,14 @@ def role_menu(tts_type, langcode=None) -> List:
     if tts_type == tts.LOKUTOR_TTS:
         return ['No'] + constants.LOKUTOR_ROLES.split(',')
 
+    if tts_type == tts.VIENEU_TTS:
+        from videotrans.util.vieneu_voices import get_vieneu_voices
+        try:
+            return ['No', *get_vieneu_voices()]
+        except RuntimeError as exc:
+            config.logger.warning("%s", exc)
+            return ['No']
+
     if tts_type == tts.XIAOMI_TTS:
         return ['No'] + constants.MITTS_ROLES.split(',')
 

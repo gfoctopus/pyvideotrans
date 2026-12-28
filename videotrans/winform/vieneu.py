@@ -1,0 +1,59 @@
+from pathlib import Path
+from uuid import uuid4
+
+from videotrans import tts
+from videotrans.configure.config import TEMP_DIR, params
+from videotrans.configure.constants import LISTEN_TEXT
+from videotrans.util.ListenVoice import ListenVoice
+from videotrans.util.help_misc import show_error
+from videotrans.winform import get_cls
+
+
+def openwin():
+    window = get_cls("vieneu")()
+
+    def save_key():
+        params["vieneu_key"] = window.api_key.text().strip()
+        params.save()
+
+    def save():
+        save_key()
+        window.close()
+
+    def finished(message):
+        window.test_button.setText("Test")
+        window.test_button.setEnabled(True)
+        window.save_button.setEnabled(True)
+        if message != "ok":
+            show_error(message)
+
+    def test():
+        if not window.api_key.text().strip():
+            show_error("VieNeu Cloud: configure the API key first.")
+            return
+        voice_id = window.voice.currentData()
+        if not voice_id:
+            show_error("Load the VieNeu Cloud voice catalogue and choose a voice first.")
+            return
+        save_key()
+        window.test_button.setText("Testing...")
+        window.test_button.setEnabled(False)
+        window.save_button.setEnabled(False)
+        worker = ListenVoice(
+            parent=window,
+            queue_tts=[{
+                "text": LISTEN_TEXT["vi"],
+                "role": voice_id,
+                "filename": str(Path(TEMP_DIR) / f"{uuid4()}-vieneu.wav"),
+                "tts_type": tts.VIENEU_TTS,
+            }],
+            language="vi",
+            tts_type=tts.VIENEU_TTS,
+        )
+        worker.uito.connect(finished)
+        worker.finished.connect(worker.deleteLater)
+        worker.start()
+
+    window.save_button.clicked.connect(save)
+    window.test_button.clicked.connect(test)
+    return window

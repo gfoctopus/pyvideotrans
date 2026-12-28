@@ -68,6 +68,7 @@ TTS_API = 39
 
 CLONE_VOICE_TTS = 40
 LOKUTOR_TTS = 41
+VIENEU_TTS = 42
 
 # 支持界面中切换不同TTS模型
 SHOW_MODEL_LIST=[
@@ -304,6 +305,10 @@ ID_NAME_DICT = {
                                  imp="._lokutor",
                                  key_name="lokutor_key",
                                  win="lokutor"),
+    VIENEU_TTS: ChannelProvider("VieNeu Cloud",
+                                imp="._vieneu",
+                                key_name="vieneu_key",
+                                win="vieneu"),
 }
 
 # 强制保持按照每个常量值大小排序

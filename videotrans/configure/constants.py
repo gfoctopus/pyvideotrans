@@ -258,6 +258,7 @@ OPENAITTS_ROLES = "alloy,ash,ballad,coral,echo,fable,onyx,nova,sage,shimmer,vers
 XAITTS_ROLES = 'eve,ara,rex,sal,leo'
 # GET https://api.lokutor.com/v1/audio/voices (2026-12-10): F1-F5 female, M1-M5 male
 LOKUTOR_ROLES = 'F1,F2,F3,F4,F5,M1,M2,M3,M4,M5'
+VIENEU_API = "https://api.vieneu.io/api/v1"
 MITTS_ROLES = 'mimo_default,default_zh,冰糖,茉莉,苏打,白桦,Mia,Milo,Dean,Chloe,default_en'
 GEMINITTS_ROLES = "Zephyr,Puck,Charon,Kore,Fenrir,Leda,Orus,Aoede,Callirrhoe,Autonoe,Enceladus,Iapetus,Umbriel,Algieba,Despina,Erinome,Algenib,Rasalgethi,Laomedeia,Achernar,Alnilam,Schedar,Gacrux,Pulcherrima,Achird,Zubenelgenubi,Vindemiatrix,Sadachbia,Sadaltager,Sulafat"
 
