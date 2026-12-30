@@ -57,24 +57,16 @@ uv run webui.py --share            # 创建 Gradio 公网链接
 ### 1.2 Docker 部署
 
 ```bash
-# 构建镜像
-git clone https://github.com/jianchang512/pyvideotrans.git
-cd pyvideotrans
-docker build -t pyvideotrans-webui .
+docker compose up -d --build
+```
 
-# 运行
-docker run -d -p 7860:7860 --name pyvideotrans pyvideotrans-webui
+后续更新也使用同一条命令。配置保存在宿主机 `data/config`，输出保存在 `data/output`。API 密钥在 `data/config/params.json` 中以明文保存，请限制访问并妥善备份。旧容器迁移步骤见 [README](../README.md)。
 
-# 持久化配置和输出
+```bash
+# 手动运行时须显式挂载两个目录。GPU 版镜像可加 --gpus all
 docker run -d -p 7860:7860 \
   -v ./data/output:/app/output \
-  -v ./data/config:/app/videotrans \
-  --name pyvideotrans pyvideotrans-webui
-
-# GPU 加速
-docker run -d -p 7860:7860 --gpus all \
-  -v ./data/output:/app/output \
-  -v ./data/config:/app/videotrans \
+  -v ./data/config:/app/config \
   --name pyvideotrans pyvideotrans-webui
 ```
 
@@ -157,7 +149,7 @@ WebUI 分为三个标签页：
 `uv sync --extra webui`
 
 **Q: Docker 如何持久化配置**
-`-v ./data/output:/app/output -v ./data/config:/app/videotrans`
+`-v ./data/output:/app/output -v ./data/config:/app/config`
 
 **Q: Docker 如何使用 GPU**
 安装 nvidia-container-toolkit 后：`docker run --gpus all ...`

@@ -6,7 +6,8 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QDialog
 
-from videotrans.configure.config import tr, settings, params, ROOT_DIR
+from videotrans.configure.config import tr, params, ROOT_DIR
+from videotrans.configure.constants import DEEPSEEK_MODEL_LABEL
 from videotrans.util.help_misc import open_url
 
 
@@ -48,7 +49,7 @@ class Ui_deepseek(QDialog):
         self.label_selectmodel = QtWidgets.QLabel()
         self.label_selectmodel.setObjectName("label_selectmodel")
         self.label_selectmodel.setText(tr('Text  Or Srt  Translation')+tr("Model"))
-        self.deepseek_model = QtWidgets.QComboBox()
+        self.deepseek_model = QtWidgets.QLabel(DEEPSEEK_MODEL_LABEL)
         self.deepseek_model.setMinimumSize(QtCore.QSize(0, 35))
         self.deepseek_model.setObjectName("deepseek_model")
         h_model.addWidget(self.label_selectmodel)
@@ -77,16 +78,6 @@ class Ui_deepseek(QDialog):
         self.reasoning_effort.setToolTip(tr('none_effort'))
         hreason.addWidget(self.reasoning_effort)
         v1.addLayout(hreason)
-
-        self.label_allmodels = QtWidgets.QLabel()
-        self.label_allmodels.setObjectName("label_allmodels")
-        self.label_allmodels.setText(
-            tr("Fill in all available models, separated by commas. After filling in, you can select them above"))
-        v1.addWidget(self.label_allmodels)
-
-        self.edit_allmodels = QtWidgets.QPlainTextEdit()
-        self.edit_allmodels.setObjectName("edit_allmodels")
-        v1.addWidget(self.edit_allmodels)
 
         self.label_4 = QtWidgets.QLabel()
         self.label_4.setObjectName("label_4")
@@ -125,16 +116,10 @@ class Ui_deepseek(QDialog):
 
 
     def update_ui(self):
-        allmodels_str = settings.get('deepseek_model','')
-        allmodels = [x.strip() for x in str(settings.get('deepseek_model','')).split(',')]
-        self.deepseek_model.clear()
-        self.deepseek_model.addItems(allmodels)
-        self.edit_allmodels.setPlainText(allmodels_str)
         self.deepseek_max_token.setText(str(params.get('deepseek_max_token',40960)))
 
         self.reasoning_effort.setCurrentText(params.get("deepseek_reasoning_effort","none"))
         self.deepseek_key.setText(str(params.get("deepseek_key",'')))
-        self.deepseek_model.setCurrentText(params.get("deepseek_model",''))
 
     def retranslateUi(self, form):
         form.setWindowTitle("DeepSeek AI")

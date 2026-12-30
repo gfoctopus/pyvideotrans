@@ -137,16 +137,16 @@ uv run webui.py
 
 **Docker 部署** (容器化部署):
 ```bash
-# 构建镜像
-docker build -t pyvideotrans-webui .
+docker compose up -d --build
+```
 
-# 运行
-docker run -d -p 7860:7860 --name pyvideotrans pyvideotrans-webui
+后续更新也使用同一条命令。配置保存在宿主机 `data/config`，输出保存在 `data/output`。API 密钥在 `data/config/params.json` 中以明文保存，请限制访问并妥善备份。旧容器迁移步骤见 [README](../README.md)。
 
-# 持久化配置和输出
+```bash
+# 手动运行时须显式挂载两个目录。GPU 版镜像可加 --gpus all
 docker run -d -p 7860:7860 \
   -v ./data/output:/app/output \
-  -v ./data/config:/app/videotrans \
+  -v ./data/config:/app/config \
   --name pyvideotrans pyvideotrans-webui
 ```
 

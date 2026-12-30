@@ -12,6 +12,11 @@ deps/
 output/
 tmp
 logs
+data/
+.env
+.env.*
+videotrans/params.json
+videotrans/cfg.json
 models
 pretrained_models
 runtime

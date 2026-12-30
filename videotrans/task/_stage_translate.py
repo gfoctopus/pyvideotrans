@@ -28,6 +28,19 @@ class TranslateMixin:
         rawsrt = get_subtitle_from_srt(self.cfg.source_sub, is_file=True)
         self.signal(text=tr('kaishitiquhefanyi'))
 
+        options = {}
+        if self.should_dubbing:
+            from videotrans.configure.config import app_cfg, params
+            from videotrans.tts import VIENEU_TTS
+            from videotrans.util.vieneu_project import enabled, load_project
+
+            if self.cfg.tts_type == VIENEU_TTS and enabled(
+                params, self.cfg.target_language_code, self.cfg.source_language_code
+            ):
+                project = load_project(self.cfg, params, len(rawsrt))
+                project["roles"] = dict(app_cfg.line_roles or {})
+                options["vieneu_project"] = project
+
         target_srt = run_trans(
             translate_type=self.cfg.translate_type,
             text_list=copy.deepcopy(rawsrt),
@@ -35,7 +48,8 @@ class TranslateMixin:
             source_code=self.cfg.source_language_code,
             target_code=self.cfg.target_language_code,
             is_cuda=self.cfg.is_cuda,
-            model_name=self.cfg.translate_model_name
+            model_name=self.cfg.translate_model_name,
+            **options
         )
         if self._exit():  return
 

@@ -27,6 +27,8 @@ class VieNeuTTS(BaseTTS):
         self.speed = max(0.5, min(3.0, self.get_speed()))
         self.refine = params.get("vieneu_ai_refine", False)
 
+        self.request_lengths = []
+        fallback_groups = 0
         groups = [
             list(items) for key, items in groupby(self.queue_tts, key=lambda item: item.get("vieneu_group"))
             if key
@@ -47,12 +49,16 @@ class VieNeuTTS(BaseTTS):
                 except Exception as exc:
                     logger.warning("VieNeu group alignment failed: %s", exc)
 
+            fallback_groups += 1
             # A partial group can exist after cancellation or an interrupted cache copy.
             # Replace all its clips together to avoid mixing grouped and individual takes.
             if any(vail_file(it["filename"]) for it in group):
                 self._render_individual_group(group)
 
         super()._exec()
+        if "speech_text" in self.queue_tts[0]:
+            self.signal(text=f"VieNeu: {len(self.request_lengths)} lần gửi, {sum(self.request_lengths)} ký tự, "
+                             f"{fallback_groups}/{len(pending)} nhóm chuyển sang đọc lẻ.")
 
     def _load_aligner(self, model):
         try:
@@ -79,8 +85,9 @@ class VieNeuTTS(BaseTTS):
     def _render_group(self, group, aligner):
         with TemporaryDirectory(dir=Path(group[0]["filename"]).parent) as work_dir:
             source = Path(work_dir) / "speech.wav"
-            texts = [spoken_text(item["text"]) for item in group]
-            self._synthesize({**group[0], "text": " ".join(texts)}, source)
+            texts = [spoken_text(it.get("alignment_text", it["text"])) for it in group]
+            speech = " ".join(spoken_text(it.get("speech_text", it["text"])) for it in group)
+            self._synthesize({**group[0], "text": speech, "speech_text": speech}, source)
             if self._exit():
                 return False
             audio = self._read_wav(source)
@@ -93,7 +100,7 @@ class VieNeuTTS(BaseTTS):
                 if self._exit():
                     return False
                 words.extend(segment.words or [])
-            cuts = subtitle_cuts(texts, words, len(audio))
+            cuts = subtitle_cuts(texts, words, len(audio), normalize_digits="speech_text" in group[0])
             if cuts is None:
                 self.signal(text=f'VieNeu: reading subtitle {group[0]["line"]} onward individually after uncertain alignment.')
                 return False
@@ -126,10 +133,16 @@ class VieNeuTTS(BaseTTS):
         with TemporaryDirectory(dir=output.parent) as work_dir:
             source = Path(work_dir) / "speech.wav"
             normalized = Path(work_dir) / "normalized.wav"
+            if data_item.get("vieneu_silent"):
+                duration = max(1, data_item["end_time"] - data_item["start_time"])
+                AudioSegment.silent(duration=duration, frame_rate=48000).set_channels(2).export(
+                    normalized, format="wav").close()
+                normalized.replace(output)
+                return
             self._synthesize(data_item, source)
             if self._exit():
                 return
-            if data_item.get("vieneu_narration"):
+            if data_item.get("vieneu_narration") or data_item.get("vieneu_isolated"):
                 self._read_wav(source).export(normalized, format="wav").close()
             elif not self.convert_to_wav(str(source), str(normalized)):
                 raise RuntimeError("VieNeu Cloud returned no usable audio.")
@@ -139,15 +152,20 @@ class VieNeuTTS(BaseTTS):
 
     def _synthesize(self, item, destination):
         refine = item.get("vieneu_refine", self.refine)
-        text = "\n".join(spoken_text(line) for line in item["text"].splitlines() if line.strip())
+        text = "\n".join(spoken_text(line) for line in item.get("speech_text", item["text"]).splitlines() if line.strip())
+        if hasattr(self, "request_lengths"):
+            self.request_lengths.append(len(text))
+        extra = {"aiRefine": refine}
+        if item.get("vieneu_local"):
+            extra["applyPronunciation"] = False
         try:
             if len(text) > 1500:
-                self._synthesize_long(text, item["role"], refine, destination)
+                self._synthesize_long(text, item["role"], refine, destination, local=item.get("vieneu_local", False))
                 return
             with OpenAI(api_key=self.api_key, base_url=VIENEU_API, timeout=180.0, max_retries=0) as client:
                 with client.audio.speech.with_streaming_response.create(
                     model="vieneu-v4", input=text, voice=item["role"], speed=self.speed,
-                    response_format="wav", extra_body={"aiRefine": refine},
+                    response_format="wav", extra_body=extra,
                 ) as response:
                     response.stream_to_file(destination)
         except APIStatusError as exc:
@@ -155,12 +173,13 @@ class VieNeuTTS(BaseTTS):
                 raise StopTask(f"VieNeu Cloud: {exc.message}") from exc
             raise
 
-    def _synthesize_long(self, text, voice, refine, destination):
+    def _synthesize_long(self, text, voice, refine, destination, *, local=False):
         with httpx.Client(base_url=VIENEU_API, timeout=60) as client:
             headers = {"Authorization": f"Bearer {self.api_key}"}
             response = client.post(
                 "tts", headers={**headers, "Idempotency-Key": str(uuid4())},
-                json={"text": text, "voiceId": voice, "speed": self.speed, "aiRefine": refine},
+                json={"text": text, "voiceId": voice, "speed": self.speed, "aiRefine": refine,
+                      **({"applyPronunciation": False} if local else {})},
             )
             if response.status_code in (401, 402, 403, 404) or (
                 response.status_code == 429 and "TRIAL_API_DAILY_LIMIT" in response.text

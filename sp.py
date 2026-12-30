@@ -56,6 +56,8 @@ def cleanup():
 
 
 def show_global_error_dialog(exctype, value, tb):
+    import logging
+    logging.getLogger("VideoTrans").error("Desktop error", exc_info=(exctype, value, tb))
     tb_str = "".join(traceback.format_exception(exctype, value, tb))
     QMessageBox.critical(None, 'Error', tb_str)
 

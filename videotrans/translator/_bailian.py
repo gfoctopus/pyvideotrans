@@ -13,6 +13,7 @@ from openai import OpenAI
 
 @dataclass(repr=False)
 class BianlianMT(BaseTrans):
+    supports_dialogue = True
 
     def __post_init__(self):
         super().__post_init__()

@@ -40,7 +40,7 @@ def run(*, translate_type=0,
         is_test=False,
         source_code="",
         target_code="",
-        uuid=None,is_cuda=False,model_name=None) -> Union[List, str, None]:
+        uuid=None,is_cuda=False,model_name=None,vieneu_project=None) -> Union[List, str, None]:
     translate_type = int(translate_type)
     real_source_code, real_target_code = get_source_target_code(show_source=source_code,show_target=target_code, translate_type=translate_type)
     kwargs = {
@@ -54,7 +54,9 @@ def run(*, translate_type=0,
         "translate_type": translate_type,
         "model_name":model_name
     }
-    logger.debug(f'字幕翻译前参数:{[{k:v} for k,v in kwargs.items() if k !="text_list"]}')
+    if vieneu_project is not None and source_code in ("zh", "zh-cn", "zh-tw") and target_code == "vi":
+        kwargs.update(common_source_code=source_code, vieneu_project=vieneu_project)
+    logger.debug(f'字幕翻译前参数:{[{k:v} for k,v in kwargs.items() if k not in ("text_list", "vieneu_project")]}')
 
     # 未设置代理并且检测google失败，则使用微软翻译
     if translate_type == GOOGLE_INDEX:
@@ -98,7 +100,7 @@ def get_model_transobj(*, translate_type=0, uuid=None) -> Union[List, str, None]
 # 根据模型渠道判断是否需要显示模型下拉列表，若需要则返回 list
 def get_model_list(*,translate_type=0):
     if translate_type == DEEPSEEK_INDEX:
-        return [DEEPSEEK_TRANSLATION_MODEL], DEEPSEEK_TRANSLATION_MODEL
+        return None, DEEPSEEK_TRANSLATION_MODEL
     if translate_type not in SHOW_MODEL_LIST:return None,None
     model_list,current_model=None,None
 

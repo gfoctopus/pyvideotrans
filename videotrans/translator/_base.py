@@ -50,6 +50,10 @@ class BaseTrans(BaseCon):
     target_code: str = ""
     # 目标语言通用代码，对应 LANG_CODE 键
     common_target_code:str=''
+    common_source_code: str = ""
+    vieneu_project: Optional[dict] = None
+    supports_dialogue = False
+    vieneu_header = ""
 
     # 翻译API 地址
     api_url: str = field(default="")
@@ -91,6 +95,10 @@ class BaseTrans(BaseCon):
                 self.signal(text=tr("check or download models"))
                 self._download()
                 self.signal(text=tr("Transation subtitles"))
+            if (self.vieneu_project is not None and self.supports_dialogue
+                    and not (self.model_name or "").startswith("qwen-mt")):
+                from videotrans.translator._zh_vi import translate
+                return translate(self)
             if not self.aisendsrt:
                 # 是文字列表  [str,...]
                 source_text = [t['text'].replace("\n", " ") for t in self.text_list]
@@ -247,13 +255,15 @@ class BaseTrans(BaseCon):
         it=serial(it)
         cache_context = ''
         if self.prompt or self.ainame:
-            effective_prompt = self._get_prompt() if self.ainame else ''
+            effective_prompt = self._get_prompt() if self.ainame and self.vieneu_project is None else ''
             cache_context = f'-{self.prompt or ""}-{effective_prompt}'
         return get_md5(f'{self.translate_type}-{self.api_url}-{self.aisendsrt}-{self.model_name}-{self.source_code}-{self.target_code}-{it}-{settings.get("ultimate_mini")}{cache_context}')
 
     # 组装提示词 SRT
     def _get_prompt(self,text:str=None,prev_text:str=None,next_text:str=None):
         if not self.text_list: return '' # LLM  error correction or LLM re-segment
+        if self.vieneu_header and text:
+            return f"{self.vieneu_header}\nINPUT\n{text}"
         lang_prompt=context_info=last_prompt=''
         lang_prompt_file=f'{ROOT_DIR}/videotrans/prompts/language_prompts/{self.common_target_code}.txt'
         if Path(lang_prompt_file).exists():

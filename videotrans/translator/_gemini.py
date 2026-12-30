@@ -13,6 +13,7 @@ from google.genai import types,errors
 
 @dataclass(repr=False)
 class Gemini(BaseTrans):
+    supports_dialogue = True
 
     def __post_init__(self):
         super().__post_init__()
@@ -66,6 +67,8 @@ class Gemini(BaseTrans):
                               re.sub(r'<think>(.*?)</think>', '', result.output_text, flags=re.I | re.S), re.S | re.I)
             if match:
                 return match.group(1)
+            if self.vieneu_header and result.output_text:
+                return result.output_text.strip()
             raise TranslateSrtError(f"Gemini result is emtpy:\n{result=}")
         except httpx.ConnectTimeout as e:
             raise StopTask(f' {tr("Unable to connect to remote API","Gemini AI")}\n{e}') from e

@@ -7,7 +7,7 @@ def openwin():
     from videotrans.util.help_misc import show_error
     from videotrans.configure.config import tr,params,app_cfg
     from videotrans.util.TestSrtTrans import TestSrtTrans
-    from videotrans.winform._helpers import make_feed_translator, make_setallmodels
+    from videotrans.winform._helpers import make_feed_translator
 
 
     winobj = get_cls(Path(__file__).stem)()
@@ -20,7 +20,6 @@ def openwin():
         if not key:
             return show_error(tr("Please input Secret"))
         params["deepseek_key"] = key
-        params["deepseek_model"] = winobj.deepseek_model.currentText().strip()
         params["deepseek_max_token"] = winobj.deepseek_max_token.text()
         params["deepseek_reasoning_effort"] = winobj.reasoning_effort.currentText()
         params.save()
@@ -32,13 +31,11 @@ def openwin():
 
     def save():
         params["deepseek_key"] = winobj.deepseek_key.text().strip()
-        params["deepseek_model"] = winobj.deepseek_model.currentText().strip()
         params["deepseek_max_token"] = winobj.deepseek_max_token.text()
         params["deepseek_reasoning_effort"] = winobj.reasoning_effort.currentText()
         params.save()
         winobj.close()
 
     winobj.set.clicked.connect(save)
-    winobj.edit_allmodels.textChanged.connect(make_setallmodels(winobj, 'deepseek_model', 'deepseek_model'))
     winobj.test.clicked.connect(test)
     return winobj

@@ -14,7 +14,7 @@ from videotrans.configure.constants import (
     OPENAIRECOGNAPI_MODELS,
      MINIMAX_MODELS,
     XIAOMI_MODELS,  AI302_MODELS, BAILIAN_MODELS, CHATGPT_MODELS, AZURE_MODELS, LOCALLLM_MODELS,
-    ZHIPUAI_MODELS, DEEPSEEK_MODELS, OPENROUTER_MODELS, WORLDROUTER_MODELS, LITELLM_MODELS, APIROUTE_MODELS, CheaperInference_MODELS,
+    ZHIPUAI_MODELS, DEEPSEEK_TRANSLATION_MODEL, OPENROUTER_MODELS, WORLDROUTER_MODELS, LITELLM_MODELS, APIROUTE_MODELS, CheaperInference_MODELS,
     SILICONFLOW_MODELS, ZIJIEHUOSHAN_MODELS, GEMINI_MODELS, OPENAITTS_TTS_MODELS, INFISTAR_MODELS, ATLASCLOUD_MODELS, OPPER_MODELS, RUNCRATE_MODELS
 
 )
@@ -132,7 +132,7 @@ class AppSettings:
             "chatgpt_model": CHATGPT_MODELS,
             "chattts_voice": CHATTTS_ROLES,
             "cheaperinference_model": CheaperInference_MODELS,
-            "deepseek_model": DEEPSEEK_MODELS,
+            "deepseek_model": DEEPSEEK_TRANSLATION_MODEL,
             "gemini_model": GEMINI_MODELS,
             "infistar_model": INFISTAR_MODELS,
             "litellm_model": LITELLM_MODELS,
@@ -258,8 +258,7 @@ class AppSettings:
 
     def _apply_dict(self, data: Dict):
         for k, v in data.items():
-            attr_name = k
-            setattr(self, attr_name, v)
+            setattr(self, k, DEEPSEEK_TRANSLATION_MODEL if k == "deepseek_model" else v)
 
     def to_dict(self) -> Dict:
         data = {k: v for k, v in self.__dict__.items() if not k.startswith('_')}

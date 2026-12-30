@@ -8,6 +8,7 @@ from typing import Dict
 
 from videotrans.configure._paths import ROOT_DIR
 from videotrans.configure._logging import _write_with_retry
+from videotrans.configure.constants import DEEPSEEK_TRANSLATION_MODEL
 
 
 RETIRED_GEMINI_TTS_MODELS = (
@@ -56,7 +57,8 @@ class AppParams:
                 # params.json 必须是键值对象，其他合法 JSON 类型按空配置处理
                 if not isinstance(loaded, dict):
                     loaded = {}
-                migrated = False
+                migrated = loaded.get("deepseek_model") != DEEPSEEK_TRANSLATION_MODEL
+                loaded["deepseek_model"] = DEEPSEEK_TRANSLATION_MODEL
                 # 迁移旧版 TTS 模型参数名，同时保留用户已保存的新参数
                 for old_key, new_key in RENAMED_TTS_PARAM_KEYS.items():
                     if old_key in loaded:
@@ -182,7 +184,7 @@ class AppParams:
 
     def _apply_dict(self, data: Dict):
         for k, v in data.items():
-            setattr(self, k, v)
+            setattr(self, k, DEEPSEEK_TRANSLATION_MODEL if k == "deepseek_model" else v)
 
     def to_dict(self) -> Dict:
         return {k: v for k, v in self.__dict__.items() if not k.startswith('_')}

@@ -25,11 +25,32 @@ class Ui_vieneu(QDialog):
         self.ai_refine = QCheckBox("AI text refinement (extra tokens)")
         layout.addRow(self.ai_refine)
 
+        self.vi_dialogue = QCheckBox("Chinese → Vietnamese dialogue / Vietnamese speech preparation")
+        self.vi_dialogue.setToolTip("Use a dedicated prompt for new translations. Preserve existing subtitles.")
+        layout.addRow(self.vi_dialogue)
+        self.notes = QLineEdit()
+        self.notes.setPlaceholderText("A xưng chị, gọi B là em. B xưng em, gọi A là chị.")
+        layout.addRow("Translation context", self.notes)
+        self.narration = QCheckBox("Single narrator for lines without speaker labels")
+        layout.addRow(self.narration)
+        self.cues = QCheckBox("Use verified source sounds and project pause cues")
+        layout.addRow(self.cues)
+        self.local = QCheckBox("Use local pronunciation only (ignore account dictionary)")
+        layout.addRow(self.local)
+        for widget in (self.notes, self.narration, self.cues, self.local):
+            widget.setEnabled(False)
+            self.vi_dialogue.toggled.connect(widget.setEnabled)
+
         self.voice = QComboBox()
         layout.addRow("Voice", self.voice)
         self.preview_text = QLineEdit()
         self.preview_text.setPlaceholderText("Use a line from your video to compare voices")
         layout.addRow("Preview text", self.preview_text)
+        self.spoken_preview = QLineEdit()
+        self.spoken_preview.setReadOnly(True)
+        self.preview_text.textChanged.connect(self.update_preview)
+        self.vi_dialogue.toggled.connect(self.update_preview)
+        layout.addRow("Reading preview", self.spoken_preview)
         self.voice_status = QLabel()
         layout.addRow(self.voice_status)
 
@@ -43,7 +64,17 @@ class Ui_vieneu(QDialog):
         buttons.addWidget(refresh_button)
         layout.addRow(buttons)
 
+    def update_preview(self):
+        from videotrans.tts._vieneu_speech import normalize_numbers
+        text = self.preview_text.text().strip()
+        self.spoken_preview.setText(normalize_numbers(text) if self.vi_dialogue.isChecked() else text)
+
     def update_ui(self):
+        self.vi_dialogue.setChecked(params.get("vieneu_vi_dialogue", False))
+        self.notes.setText(params.get("vieneu_notes", ""))
+        self.narration.setChecked(params.get("vieneu_narration", False))
+        self.cues.setChecked(params.get("vieneu_cues", False))
+        self.local.setChecked(params.get("vieneu_local", False))
         self.api_key.setText(params.get("vieneu_key", ""))
         self.continuous.setChecked(params.get("vieneu_continuous", True))
         self.ai_refine.setChecked(params.get("vieneu_ai_refine", False))

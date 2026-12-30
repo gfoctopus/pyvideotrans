@@ -89,6 +89,14 @@ class ReDubbNolocal(QThread):
 
     def run(self):
         try:
+            if "speech_text" in self.tts_dict:
+                from types import SimpleNamespace
+                from videotrans.configure.config import params
+                from videotrans.tts._vieneu_speech import prepare_edit
+                cfg = SimpleNamespace(target_sub=app_cfg.onlyone_target_sub, name=self.tts_dict.get("vieneu_input"),
+                                      cache_folder=Path(self.tts_dict["filename"]).parent,
+                                      target_language_code=self.language, voice_role=self.tts_dict["role"])
+                self.tts_dict = prepare_edit(self.tts_dict, cfg, params)
             tts.run(
                 queue_tts=[self.tts_dict],
                 language=self.language,

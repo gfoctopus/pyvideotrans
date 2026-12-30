@@ -49,6 +49,9 @@ class AlignMixin:
             remove_silent_mid=self.cfg.remove_silent_mid
         )
         self.queue_tts = rate_inst.run()
+        if self.queue_tts and "speech_text" in self.queue_tts[0]:
+            from videotrans.util.vieneu_project import timing_report
+            timing_report(self.queue_tts, self.cfg, self.signal, aligned=True)
         if vail_file(self.cfg.novoice_mp4):
             self.video_time = get_video_duration(self.cfg.novoice_mp4)
         
@@ -56,7 +59,8 @@ class AlignMixin:
         for it in self.queue_tts:
             it['startraw'] = ms_to_time_string(ms=it['start_time'])
             it['endraw'] = ms_to_time_string(ms=it['end_time'])
-            it['text']=it['text'].strip('...')
+            if "speech_text" not in it:
+                it['text']=it['text'].strip('...')
             if self.cfg.fix_punc==2:
                 it['text']=delete_punc(it['text'])
         # 不嵌入字幕，则在此保存修改后的目标字幕

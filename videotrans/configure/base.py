@@ -22,7 +22,7 @@ class BaseCon:
 
     def __repr__(self):
         cls = self.__class__
-        exclude_fields=["_base_name","queue_tts","source_srt_list","target_srt_list","roledict","api_key",'raws','speech_timestamps',"text_list", "prompt","last_down_time","video_info","video_time","jsondata","gguf_obj"]
+        exclude_fields=["_base_name","queue_tts","source_srt_list","target_srt_list","roledict","api_key",'raws','speech_timestamps',"text_list", "vieneu_project", "prompt","last_down_time","video_info","video_time","jsondata","gguf_obj"]
         attrs = [
             f"{f.name}={getattr(self, f.name)!r}"
             for f in fields(self)
@@ -43,7 +43,8 @@ class BaseCon:
     def signal(self, **kwargs):
         if app_cfg.exit_soft: return
         if app_cfg.exec_mode=='cli':
-            print(kwargs.get('text'))
+            if not getattr(app_cfg, "webui_hide_subtitles", False) or kwargs.get("type") not in ("subtitle", "replace_subtitle"):
+                print(kwargs.get("text"))
             return
         if 'uuid' not in kwargs or not kwargs.get('uuid'):
             kwargs['uuid'] = self.uuid

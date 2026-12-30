@@ -117,6 +117,8 @@ class DubbingMixin:
         if self.cfg.tts_type == VIENEU_TTS:
             from videotrans.tts._vieneu_chunks import local_alignment_models, prepare_queue
 
+            from videotrans.tts._vieneu_speech import prepare_speech
+            queue_tts = prepare_speech(queue_tts, self.cfg, params, video=True)
             continuous = params.get("vieneu_continuous", True)
             model = next(local_alignment_models(), None) if continuous else None
             queue_tts = prepare_queue(
@@ -146,12 +148,16 @@ class DubbingMixin:
             is_cuda=self.cfg.is_cuda,
             model_name=self.cfg.tts_model_name
         )
+        if self.queue_tts and "speech_text" in self.queue_tts[0]:
+            from videotrans.util.vieneu_project import timing_report
+            timing_report(self.queue_tts, self.cfg, self.signal)
         outname=None
         if settings.get('save_segment_audio', False):
             outname = self.cfg.target_dir + f'/segment_audio_{self.cfg.noextname}'
             Path(outname).mkdir(parents=True, exist_ok=True)
         for it in self.queue_tts:
-            it['text']=it['text'].strip('...').strip('…').strip()
+            if "speech_text" not in it:
+                it['text']=it['text'].strip('...').strip('…').strip()
             if self.cfg.fix_punc==2:
                 it['text']=delete_punc(it['text'])
             if vail_file(it['filename']):

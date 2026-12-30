@@ -16,6 +16,7 @@ import sys
 import json
 import time
 import asyncio
+import traceback
 from pathlib import Path
 from typing import List
 
@@ -35,11 +36,12 @@ from videotrans.webui_i18n import tr  # noqa: E402
 # 初始化 videotrans 环境
 # ---------------------------------------------------------------------------
 from videotrans.configure import config  # noqa: E402
+from videotrans.configure._redact import redact
 
 config.init_run()
 
 from videotrans.configure.config import ROOT_DIR, TEMP_DIR, app_cfg, params, settings
-from videotrans.configure.constants import FASTER_MODELS_DICT,  DEFAULT_STYLE
+from videotrans.configure.constants import FASTER_MODELS_DICT, DEFAULT_STYLE, DEEPSEEK_MODEL_LABEL
 from videotrans import recognition, translator, tts
 from videotrans.util import tools
 from videotrans.util.gpus import check_hardware_availability, exists_hard
@@ -63,13 +65,20 @@ def _load_params() -> dict:
 
 
 def _save_params(data: dict):
-    """保存到 params.json"""
-    PARAMS_JSON.parent.mkdir(parents=True, exist_ok=True)
-    PARAMS_JSON.write_text(
-        json.dumps(data, indent=4, ensure_ascii=False), encoding="utf-8"
-    )
-    # 同步更新内存中的 params
+    """Save the selected provider without replacing other providers' settings."""
     params.getset_params(data)
+    _user_params.update(data)
+
+
+def _missing_provider_keys(tts_idx, voice):
+    # TransCreate uses DeepSeek for both ASR and translation. Validate before
+    # clearing a previous run's output, even if the Gradio dropdown never changed.
+    missing = []
+    if not (params.get("deepseek_key") or "").strip():
+        missing.append(f"{tr('Subtitle Translation Channels')} → DeepSeek → key")
+    if tts_idx == tts.VIENEU_TTS and voice and voice != "No" and not (params.get("vieneu_key") or "").strip():
+        missing.append(f"{tr('TTS Channel')} → VieNeu Cloud → key")
+    return [f"{tr('Channel Settings')} → {entry} → {tr('Save')}" for entry in missing]
 
 
 def _load_settings() -> dict:
@@ -233,7 +242,6 @@ def _safe_get(key, default=""):
  {
             "deepseek_key": "",  # SK 密钥
             "deepseek_thinking": False,  # 默认不启用思考
-            "deepseek_model": DEEPSEEK_MODELS.split(',')[0],
             "deepseek_max_token": 16384,  # 最大输出64k
         }
 # ---------------------------------------------------------------------------
@@ -710,7 +718,11 @@ def build_channel_settings():
                     with gr.Accordion(ch_name, open=False):
                         fields = []
                         for f in ch_cfg["fields"]:
-                            val = str(_safe_get(f["key"], f.get("default", "")))
+                            if f["key"] == "deepseek_model":
+                                gr.Markdown(f"**{tr('Model')}** · {DEEPSEEK_MODEL_LABEL}")
+                                continue
+                            val = _safe_get(f["key"], f.get("default", ""))
+                            secret = f["key"] in ("deepseek_key", "vieneu_key")
 
                             if f['type']=='number':
                                 tb=gr.Number(
@@ -722,7 +734,7 @@ def build_channel_settings():
                             elif f['type']=='checkbox':
                                 tb=gr.Checkbox(
                                     label=f["label"],
-                                    value=val,
+                                    value=val if isinstance(val, bool) else str(val).lower() in ("1", "true"),
                                     interactive=True,
                                 )
                             elif f['type']=='select':
@@ -742,8 +754,9 @@ def build_channel_settings():
                             else:
                                 tb = gr.Textbox(
                                     label=f["label"],
-                                    value=val,
-                                    placeholder=f.get("placeholder", ""),
+                                    type="password" if secret else "text",
+                                    value="" if secret else str(val),
+                                    placeholder="Saved (leave blank to keep)" if secret and val else f.get("placeholder", ""),
                                     interactive=True,
                                 )
                             fields.append((f["key"], tb))
@@ -758,6 +771,10 @@ def build_channel_settings():
                             def handler(*values):
                                 data = {}
                                 for k, v in zip(field_keys, values):
+                                    if k in ("deepseek_key", "vieneu_key"):
+                                        v = (v or "").strip()
+                                        if not v:
+                                            continue
                                     data[k] = v
                                 _save_params(data)
                                 return tr("Saved")
@@ -1169,6 +1186,13 @@ def build_ui():
                             )
                         channel_warning = gr.Markdown("", visible=False)
 
+                        vi_mode = gr.Radio(
+                            ["Duyệt toàn bộ", "Chỉ dừng khi có lỗi", "Tắt"],
+                            value="Duyệt toàn bộ", label="Kiểm duyệt Trung → Việt",
+                            info="Dùng thêm lượt DeepSeek để kiểm tra và nghe lại. Áp dụng khi chọn nguồn tiếng Trung và đích tiếng Việt.",
+                        )
+                        vi_existing = gr.File(label="Bản Việt cần kiểm tra (SRT, tùy chọn)", file_types=[".srt"])
+
                         start_btn = gr.Button(
                             tr("Start"), variant="primary", size="lg"
                         )
@@ -1183,6 +1207,18 @@ def build_ui():
                         result_files = gr.File(
                             label=tr("Output Files (Click to Download)"), interactive=False
                         )
+
+                pending = gr.State(None)
+                with gr.Column(visible=False) as review_panel:
+                    gr.Markdown("### Duyệt lời thoại trước khi xuất\nChọn một dòng để nghe. Sửa hai cột lời thoại, giữ nguyên ID và thời gian. Kiểm tra cả những dòng không có cảnh báo.")
+                    review_table = gr.Dataframe(
+                        headers=["ID", "Thời gian", "Lời gốc", "Tiếng Việt", "Cần kiểm tra"],
+                        datatype=["str"] * 5, type="array", interactive=True,
+                    )
+                    listen = gr.Audio(label="Âm thanh gốc có lời trước và sau", interactive=False)
+                    with gr.Row():
+                        recheck_btn = gr.Button("Kiểm tra lại bản đã sửa")
+                        approve_btn = gr.Button("Tôi đã duyệt toàn bộ, tiếp tục xuất", variant="primary")
 
                 # 渠道验证并更新模型列表
                 def validate_recogn(choice, prev):
@@ -1310,11 +1346,21 @@ def build_ui():
                         loop_bgm_name,
                         backaudio_volume_val,
                         cuda_val,
-                        device_val,
+                        mode,
+                        existing,
+                        session,
+                        device_val=None,
                 ):
                     print(f"{file_path=}")
                     if not file_path:
                         yield tr("Please select a video or audio file first"), None, [], _BTN_IDLE
+                        return
+                    tts_idx = _tts_index_from_display(tts_display)
+                    missing = _missing_provider_keys(tts_idx, voice_role_name)
+                    if missing:
+                        message = "Missing API key(s):\n" + "\n".join(missing)
+                        config.logger.warning(message)
+                        yield message, None, [], _BTN_IDLE
                         return
                     if device_val:
                         _user_settings["device_name"] = device_val
@@ -1335,7 +1381,6 @@ def build_ui():
 
                     recogn_idx = _recogn_index_from_display(recogn_display)
                     translate_idx = _translate_index_from_display(translate_display)
-                    tts_idx = _tts_index_from_display(tts_display)
                     source_code = _lang_code_from_display(source_display)
                     target_code = _lang_code_from_display(target_display)
                     subtitle_val = SUBTITLE_TYPES.get(subtitle_type_name, 1)
@@ -1345,6 +1390,7 @@ def build_ui():
                     try:
                         app_cfg.exit_soft = False
                         app_cfg.exec_mode = "cli"
+                        app_cfg.webui_hide_subtitles = True
 
 
                         _file_obj = tools.format_video(
@@ -1353,6 +1399,14 @@ def build_ui():
                         _nospacebasename = (
                             _file_obj["basename"].replace(" ", "-").replace(".", "-")
                         )
+                        reviewed = (mode != "Tắt" and source_code in ("zh", "zh-cn", "zh-tw")
+                                    and target_code == "vi")
+                        if existing and not reviewed:
+                            raise ValueError("Chọn kiểm duyệt Trung → Việt để sử dụng SRT đã có.")
+                        if reviewed:
+                            from uuid import uuid4
+                            _file_obj.uuid = uuid4().hex
+                            _nospacebasename += "-review-" + _file_obj.uuid[:12]
                         _cache_folder = f"{TEMP_DIR}/{_file_obj['uuid']}"
                         app_cfg.rm_uuid(_file_obj["uuid"])
                         _target_dir = f"{ROOT_DIR}/output/{_nospacebasename}"
@@ -1474,7 +1528,36 @@ def build_ui():
                                 tr("Final assembly completed"),
                             ),
                         ]
-                        for stage_name, method, done_msg in stages:
+                        for stage_name, method, done_msg in stages[:4]:
+                            yield log(stage_name), None, [], _BTN_RUNNING
+                            if method == "trans" and reviewed:
+                                from videotrans.translator._vi_review import Review
+                                review = Review(trk)
+                                review.run(existing)
+                                if mode == "Duyệt toàn bộ" or review.flags or existing:
+                                    session.update(review=review, task=trk, stages=stages)
+                                    files = [str(target_path / n) for n in ("raw.srt", "draft.srt", "review.json")]
+                                    yield log(f"Chờ duyệt {len(review.source)} dòng, {len(review.flags)} cảnh báo. Xem bảng bên dưới."), None, files, _BTN_IDLE
+                                    return
+                                review.approve(review.table())
+                            else:
+                                getattr(trk, method)()
+                            yield log(f"✓ {done_msg}"), None, [], _BTN_RUNNING
+                        yield from finish_translation(trk, stages, log)
+                    except Exception as e:
+                        config.logger.exception("WebUI video translation failed")
+                        files = []
+                        if "review" in locals():
+                            files = [str(review.path / n) for n in ("raw.srt", "draft.srt", "review.json")
+                                     if (review.path / n).is_file()]
+                        yield log(redact(str(e))), None, files, _BTN_IDLE
+
+                def finish_translation(trk, stages, log):
+                    target_path = Path(trk.cfg.target_dir)
+                    _target_dir = str(target_path)
+                    _cache_folder = trk.cfg.cache_folder
+                    try:
+                        for stage_name, method, done_msg in stages[4:]:
                             yield log(stage_name), None, [], _BTN_RUNNING
                             getattr(trk, method)()
                             if method != "assembling":
@@ -1512,17 +1595,6 @@ def build_ui():
                                             ".mp3",
                                     ):
                                         output_files.append(str(f))
-                        # 添加当天日志文件到输出列表
-                        import datetime
-
-                        log_file = (
-                                Path(ROOT_DIR)
-                                / "logs"
-                                / f"{datetime.datetime.now().strftime('%Y%m%d')}.log"
-                        )
-                        if log_file.exists():
-                            output_files.append(str(log_file))
-
                         yield (
                             log(tr("Output Directory: {}", _target_dir)),
                             video_preview_path,
@@ -1531,16 +1603,63 @@ def build_ui():
                         )
 
                     except Exception as e:
-                        tb = traceback.format_exc()
+                        config.logger.exception("WebUI video translation failed")
+                        tb = redact(traceback.format_exc())
                         yield (
-                            log(tr("Execution error: {}\n\n{}", str(e), tb)),
+                            log(tr("Execution error: {}\n\n{}", redact(str(e)), tb)),
                             None,
                             [],
                             _BTN_IDLE,
                         )
 
+                def start_job(*args):
+                    session = {}
+                    for output in run_translation(*args, session):
+                        review = session.get("review")
+                        yield (*output, session if review else None, gr.update(visible=bool(review)),
+                               review.table() if review else [], None)
+
+                def listen_row(session, evt: gr.SelectData):
+                    from videotrans.translator._vi_review import clip
+                    if not session:
+                        return None
+                    review = session["review"]
+                    return str(clip(review.cfg, review.source[evt.index[0]]))
+
+                def recheck(session, table):
+                    if not session:
+                        raise gr.Error("Không có bản nháp.")
+                    review = session["review"]
+                    try:
+                        review.recheck(table)
+                    except Exception as exc:
+                        raise gr.Error(redact(str(exc))) from exc
+                    return review.table(), f"Kiểm tra xong. Còn {len(review.flags)} cảnh báo."
+
+                def resume_job(session, table):
+                    if not session:
+                        raise gr.Error("Không có bản nháp.")
+                    review = session["review"]
+                    try:
+                        review.approve(table, manual=True)
+                    except Exception as exc:
+                        raise gr.Error(redact(str(exc))) from exc
+                    messages = ["Đã duyệt bản dịch."]
+                    def log(message):
+                        messages.append(message)
+                        return "\n".join(messages)
+                    for output in finish_translation(session["task"], session["stages"], log):
+                        yield (*output, None, gr.update(visible=False), [], None)
+
+                review_table.select(listen_row, [pending], listen)
+                job_outputs = [log_output, video_preview, result_files, start_btn, pending, review_panel, review_table, listen]
+                recheck_btn.click(recheck, [pending, review_table], [review_table, log_output],
+                                  concurrency_id="video_jobs")
+                approve_btn.click(resume_job, [pending, review_table], job_outputs, concurrency_id="video_jobs")
+
                 start_btn.click(
-                    fn=run_translation,
+                    fn=start_job,
+                    concurrency_id="video_jobs",
                     inputs=[
                         input_file,
                         recogn_choice,
@@ -1564,8 +1683,10 @@ def build_ui():
                         loop_bgm,
                         backaudio_volume,
                         cuda_accel,
+                        vi_mode,
+                        vi_existing,
                     ],
-                    outputs=[log_output, video_preview, result_files, start_btn],
+                    outputs=job_outputs,
                 )
 
             # === Tab 2: 渠道设置 ===
@@ -1611,8 +1732,7 @@ if __name__ == "__main__":
     """,
         )
     except Exception as e:
-        import traceback
-        traceback.print_exc()
+        config.logger.exception("WebUI launch failed")
         print(tr("\nLaunch failed: {}", e))
     finally:
         from videotrans.task.clean_life import safe_quit

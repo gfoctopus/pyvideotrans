@@ -12,7 +12,7 @@ from videotrans.configure.constants import (
     SILICONFLOW_TTS_MODELS, OPENROUTER_TTS_MODELS, OPENAIRECOGNAPI_MODELS,
     MINIMAX_MODELS,
     XIAOMI_MODELS, AI302_MODELS, BAILIAN_MODELS, CHATGPT_MODELS, AZURE_MODELS, LOCALLLM_MODELS,
-    ZHIPUAI_MODELS, DEEPSEEK_MODELS, OPENROUTER_MODELS, WORLDROUTER_MODELS, LITELLM_MODELS, APIROUTE_MODELS, CheaperInference_MODELS,
+    ZHIPUAI_MODELS, DEEPSEEK_TRANSLATION_MODEL, OPENROUTER_MODELS, WORLDROUTER_MODELS, LITELLM_MODELS, APIROUTE_MODELS, CheaperInference_MODELS,
     SILICONFLOW_MODELS, ZIJIEHUOSHAN_MODELS, GEMINI_MODELS, OPENAITTS_TTS_MODELS, INFISTAR_MODELS, ATLASCLOUD_MODELS, OPPER_MODELS, RUNCRATE_MODELS
 
 )
@@ -77,7 +77,7 @@ _default = {
         # deepseek
         "deepseek_key": "",  # SK 密钥
         "deepseek_reasoning_effort":"none",
-        "deepseek_model": DEEPSEEK_MODELS.split(',')[0],
+        "deepseek_model": DEEPSEEK_TRANSLATION_MODEL,
         "deepseek_max_token": 16384,  # 最大输出64k
     },
     "fishaudio":{
@@ -494,6 +494,11 @@ _default["vieneu"] = {
     "vieneu_key": "",
     "vieneu_continuous": True,
     "vieneu_ai_refine": False,
+    "vieneu_vi_dialogue": False,
+    "vieneu_notes": "",
+    "vieneu_cues": False,
+    "vieneu_narration": False,
+    "vieneu_local": False,
 }
 
 _default["infer"] = {

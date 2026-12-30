@@ -203,7 +203,9 @@ class DubbingSrt(BaseTask):
             text = re.sub(r"(\s*?\r?\n\s*?){2,}", "\n", text, flags=re.I | re.S)
             text = re.sub(r"(\s*?\r?\n\s*?)", "\n", text, flags=re.I | re.S)
 
-            text_list = re.split(r'(\r?\n)+?', text)
+            text_list = text.splitlines() if (self.cfg.tts_type == tts.VIENEU_TTS and
+                                               params.get("vieneu_vi_dialogue") and
+                                               self.cfg.target_language_code == "vi") else re.split(r'(\r?\n)+?', text)
             subs = []
             for i, it in enumerate(text_list):
                 if not it.strip():
@@ -262,6 +264,8 @@ class DubbingSrt(BaseTask):
         if self.cfg.tts_type == tts.VIENEU_TTS:
             from videotrans.tts._vieneu_chunks import local_alignment_models, prepare_queue
 
+            from videotrans.tts._vieneu_speech import prepare_speech
+            queue_tts = prepare_speech(queue_tts, self.cfg, params, video=False)
             continuous = params.get("vieneu_continuous", True)
             model = next(local_alignment_models(), None) if continuous else None
             queue_tts = prepare_queue(
@@ -282,6 +286,9 @@ class DubbingSrt(BaseTask):
             is_cuda=self.cfg.is_cuda,
             model_name=self.cfg.tts_model_name
         )
+        if self.queue_tts and "speech_text" in self.queue_tts[0]:
+            from videotrans.util.vieneu_project import timing_report
+            timing_report(self.queue_tts, self.cfg, self.signal)
         # 如果需要单独保存每条字幕的配音
         if settings.get('save_segment_audio', False):
             outname = self.cfg.target_dir + f'/segment_audio_{self.cfg.noextname}'
@@ -324,6 +331,9 @@ class DubbingSrt(BaseTask):
             align_sub_audio=False  # 不对齐字幕 字幕配音不修原始字幕，因此对齐无意义
         )
         self.queue_tts = rate_inst.run()
+        if self.queue_tts and "speech_text" in self.queue_tts[0]:
+            from videotrans.util.vieneu_project import timing_report
+            timing_report(self.queue_tts, self.cfg, self.signal, aligned=True)
         volume = self.cfg.volume.strip()
         if self.cfg.tts_type not in SUPPORT_VOLUME and volume != '+0%' and vail_file(self.cfg.target_wav):
             try:

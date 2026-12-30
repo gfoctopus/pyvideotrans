@@ -1,0 +1,10 @@
+services:
+  webui:
+    build: .
+    image: pyvideotrans-webui
+    container_name: pyvideotrans
+    ports:
+      - "7860:7860"
+    volumes:
+      - ./data/config:/app/config
+      - ./data/output:/app/output

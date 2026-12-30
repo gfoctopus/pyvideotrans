@@ -1,0 +1,61 @@
+group	zh	vi
+roles	到家了吗？	Về đến nhà chưa?
+roles	姐，我回来了。	Chị ơi, em về rồi.
+roles	妈，您别担心。	Mẹ đừng lo.
+roles	老师，我能问个问题吗？	Thầy ơi, em hỏi một câu được không ạ?
+roles	你们先走吧。	Mọi người cứ đi trước đi.
+roles	爸，等我一下！	Bố ơi, đợi con với!
+roles	王姐，您先坐。	Chị Vương ngồi trước đi ạ.
+roles	大夫，他怎么样了？	Bác sĩ ơi, anh ấy sao rồi?
+roles	哥，听我说。	Anh nghe em nói đã.
+roles	咱们一起去吧。	Mình đi cùng nhau nhé.
+split	这是我昨天|在书店买的书。	Đây là cuốn sách|tôi mua ở hiệu sách hôm qua.
+split	我还以为|你不来了。	Anh cứ tưởng|em không đến.
+split	等雨停了|我们再走。	Đợi tạnh mưa|rồi mình đi.
+split	你要找的人|已经走了。	Người anh tìm|đi rồi.
+split	如果你明天有空|给我打个电话。	Mai rảnh thì|gọi cho tôi nhé.
+split	他送给我的|第一份礼物。	Món quà đầu tiên|anh ấy tặng tôi.
+split	我刚才说的|不是这个意思。	Ý tôi lúc nãy|đâu phải thế.
+split	只有等他回来|我们才能出发。	Phải đợi anh ấy về|mình mới đi được.
+split	你昨天说的那件事|我想好了。	Chuyện hôm qua cậu nói,|tớ nghĩ kỹ rồi.
+split	让我最担心的|是孩子。	Điều tôi lo nhất|là đứa bé.
+intent	你倒是说啊！	Nói đi chứ!
+intent	你说吧。	Cứ nói đi.
+intent	不是不想去，是去不了。	Muốn đi chứ, nhưng không đi được.
+intent	我可没说这很安全。	Tôi đâu có nói là an toàn.
+intent	可能还得等等。	Có lẽ phải đợi thêm.
+intent	你已经知道了？	Cậu biết rồi à?
+intent	原来你已经知道了。	Hóa ra cậu biết rồi.
+intent	他还没来。	Anh ấy vẫn chưa đến.
+intent	难道你不记得了？	Chẳng lẽ cậu quên rồi sao?
+intent	谁说我不敢？	Ai bảo tôi không dám?
+names	张伟到了。	Trương Vĩ đến rồi.
+names	張偉到了。	Trương Vĩ đến rồi.
+names	明天去北京。	Mai đi Bắc Kinh.
+names	他住在上海。	Anh ấy sống ở Thượng Hải.
+names	你别火上浇油了。	Đừng đổ thêm dầu vào lửa nữa.
+names	一举两得。	Một công đôi việc.
+names	慢慢来，别拔苗助长。	Cứ từ từ, đừng nóng vội quá.
+names	别打草惊蛇。	Đừng đánh rắn động cỏ.
+names	李明在等你。	Lý Minh đang đợi cậu.
+names	我们在广州见。	Hẹn gặp ở Quảng Châu.
+numbers	下降了2.5%。	Giảm 2,5%.
+numbers	降到2.5%。	Giảm còn 2,5%.
+numbers	请输入代码007。	Nhập mã 007.
+numbers	有3.5万人。	Có 35.000 người.
+numbers	人口有1.2億。	Dân số là 120 triệu người.
+numbers	打8折。	Giảm 20%.
+numbers	三万多。	Hơn ba mươi nghìn.
+numbers	差不多三万。	Khoảng ba mươi nghìn.
+numbers	密码是0012。	Mật mã là 0012.
+numbers	花了3|万元。	Hết|30.000 tệ.
+cues	（叹气）又来？	Lại nữa à?
+cues	嗯，我知道了。	Ừ, biết rồi.
+cues	我……我不知道。	Tôi… tôi không biết.
+cues	等等。你听。	Khoan. Nghe này.
+cues	【旁白】天亮了。	Trời sáng rồi.
+cues	（音乐）	[nhạc]
+cues	（笑）真的？	Thật à?
+cues	（清嗓）开始吧。	Bắt đầu thôi.
+cues	別急，慢慢說。	Đừng vội, cứ từ từ nói.
+cues	嘘，别出声。	Suỵt, khẽ thôi.

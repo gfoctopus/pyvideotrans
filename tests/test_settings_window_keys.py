@@ -97,3 +97,12 @@ def test_minimax_window_shows_and_keeps_max_token(monkeypatch, max_token):
     assert win.max_token.text() == str(max_token)
     win.save.click()
     assert params["minimaxi_max_token"] == str(max_token)
+
+
+def test_deepseek_model_is_read_only():
+    from PySide6.QtWidgets import QLabel
+
+    win = _open("deepseek")
+    assert isinstance(win.deepseek_model, QLabel)
+    assert "deepseek-flash" in win.deepseek_model.text()
+    assert not hasattr(win, "edit_allmodels")

@@ -10,6 +10,21 @@ from videotrans.recognition._base import BaseRecogn
 from videotrans.task.taskcfg import SrtItem
 
 
+def transcribe_file(path, api_key):
+    with Path(path).open("rb") as audio:
+        response = requests.post(
+            "https://api.deepseek.com/v1/tools/asr",
+            headers={"Authorization": f"Bearer {api_key}", "Accept": "application/json"},
+            files={"file": (Path(path).name, audio, "audio/wav")},
+            timeout=(10, 120),
+        )
+    response.raise_for_status()
+    text = response.json()["text"]
+    if not isinstance(text, str):
+        raise ValueError("Invalid ASR response")
+    return text
+
+
 @dataclass(repr=False)
 class DeepSeekASR(BaseRecogn):
     def __post_init__(self):
@@ -25,25 +40,15 @@ class DeepSeekASR(BaseRecogn):
 
         self.signal(text="DeepSeek Speech to Text")
         segments = self.cut_audio()
-        url = "https://api.deepseek.com/v1/tools/asr"
-        headers = {"Authorization": f"Bearer {self.api_key}", "Accept": "application/json"}
         for segment in segments:
             if self._exit():
                 return
             path = Path(segment["filename"])
             try:
-                with path.open("rb") as audio_file:
-                    response = requests.post(
-                        url,
-                        headers=headers,
-                        files={"file": (path.name, audio_file, "audio/wav")},
-                        timeout=(10, 120),
-                    )
-                response.raise_for_status()
-                segment["text"] = response.json()["text"]
+                segment["text"] = transcribe_file(path, self.api_key)
             except requests.HTTPError as exc:
                 raise SpeechToTextError(
-                    f'DeepSeek ASR failed on segment {segment["line"]} (HTTP {response.status_code}).'
+                    f'DeepSeek ASR failed on segment {segment["line"]} (HTTP {exc.response.status_code}).'
                 ) from exc
             except requests.RequestException as exc:
                 raise SpeechToTextError(f"DeepSeek ASR request failed: {exc}") from exc

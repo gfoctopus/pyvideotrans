@@ -60,6 +60,11 @@ RUN if [ "${USE_CUDA}" = "true" ]; then \
 # Copy application source code
 COPY . .
 
+# Keep the package visible while storing WebUI and provider settings on a separate mount.
+RUN mkdir -m 700 /app/config \
+    && ln -s /app/config/params.json /app/videotrans/params.json \
+    && ln -s /app/config/cfg.json /app/videotrans/cfg.json
+
 EXPOSE 7860
 
 CMD ["python", "webui.py"]
